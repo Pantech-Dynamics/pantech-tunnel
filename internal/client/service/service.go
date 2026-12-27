@@ -55,6 +55,31 @@ func (s Spec) Validate() error {
 	return nil
 }
 
+// CheckWindowsServiceExecutable refuses to install a Windows service
+// (which runs as LocalSystem) from a folder ordinary users can write, such
+// as Downloads or the desktop: replacing the program there would run any
+// program as LocalSystem. It accepts only Program Files and the Windows
+// folder, which only administrators can change.
+func CheckWindowsServiceExecutable(exe string, getenv func(string) string) error {
+	clean := strings.ToLower(strings.ReplaceAll(exe, "/", `\`))
+	plain := isWindowsAbs(clean) && !strings.Contains(clean, `\..\`) && !strings.Contains(clean, `\.\`)
+	for _, env := range []string{"ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "SystemRoot"} {
+		dir := strings.TrimRight(strings.ToLower(strings.ReplaceAll(getenv(env), "/", `\`)), `\`)
+		if plain && isWindowsAbs(dir+`\`) && strings.HasPrefix(clean, dir+`\`) {
+			return nil
+		}
+	}
+	return fmt.Errorf("a Windows service runs as LocalSystem, so pantech-tunnel.exe must be in a folder only administrators can change. "+
+		"Copy it to %s\\Pantech Tunnel\\pantech-tunnel.exe and run the install from there (now: %s)", programFiles(getenv), exe)
+}
+
+func programFiles(getenv func(string) string) string {
+	if p := getenv("ProgramFiles"); p != "" {
+		return p
+	}
+	return `C:\Program Files`
+}
+
 func isWindowsAbs(p string) bool {
 	return len(p) > 2 && p[1] == ':' && (p[2] == '\\' || p[2] == '/')
 }

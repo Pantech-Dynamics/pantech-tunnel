@@ -5,6 +5,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"golang.org/x/sys/windows/svc"
@@ -14,6 +15,9 @@ import (
 // Install creates and starts a Windows service that restarts on failure.
 func Install(s Spec) (string, error) {
 	if err := s.Validate(); err != nil {
+		return "", err
+	}
+	if err := CheckWindowsServiceExecutable(s.Executable, os.Getenv); err != nil {
 		return "", err
 	}
 	m, err := mgr.Connect()
