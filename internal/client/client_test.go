@@ -174,6 +174,37 @@ func TestLoginFlows(t *testing.T) {
 	_ = io.Discard
 }
 
+// A console credential is read from stdin with --credential -, so it never
+// sits in argv; given inline it still works, with a warning.
+func TestLoginCredentialFromStdin(t *testing.T) {
+	t.Parallel()
+	srv := apiStub(t)
+	defer srv.Close()
+	dir := t.TempDir()
+	var out, errOut bytes.Buffer
+	env := testEnv(&out, &errOut, nil)
+	env.Stdin = strings.NewReader("ptc_enrolled_secret\n")
+	credFile := filepath.Join(dir, "stdin", "credential.json")
+	if code := Main(context.Background(), []string{"--api", srv.URL, "--credential-file", credFile, "login", "--credential", "-"}, env); code != 0 {
+		t.Fatalf("exit %d: %s", code, errOut.String())
+	}
+	if stored, err := Load(credFile); err != nil || stored.Credential != "ptc_enrolled_secret" {
+		t.Fatalf("stored %v %v", stored, err)
+	}
+	if strings.Contains(out.String()+errOut.String(), "ptc_enrolled_secret") || strings.Contains(errOut.String(), "Warning") {
+		t.Fatalf("output %q %q", out.String(), errOut.String())
+	}
+	out.Reset()
+	errOut.Reset()
+	inline := filepath.Join(dir, "inline", "credential.json")
+	if code := Main(context.Background(), []string{"--api", srv.URL, "--credential-file", inline, "login", "--credential", "ptc_enrolled_secret"}, testEnv(&out, &errOut, nil)); code != 0 {
+		t.Fatalf("inline exit %d: %s", code, errOut.String())
+	}
+	if !strings.Contains(errOut.String(), "shell history") || strings.Contains(out.String()+errOut.String(), "ptc_enrolled_secret") {
+		t.Fatalf("inline output %q %q", out.String(), errOut.String())
+	}
+}
+
 func TestCommandsNeedLogin(t *testing.T) {
 	t.Parallel()
 	var out, errOut bytes.Buffer

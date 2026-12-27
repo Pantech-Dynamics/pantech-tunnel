@@ -54,7 +54,7 @@ Or build it yourself with Go 1.27: `make build`.
 The client needs a **tunnel credential**. It can only open your organization's tunnels: it is not an API key and works nowhere else.
 
 - `pantech-tunnel login --code XXXXX-XXXXX` with a one-time code from the Pantech console (Tunnels → Credentials → New, "enrol a device"). The code works once, for 15 minutes.
-- `pantech-tunnel login --credential ptc_…` with a credential created in the console.
+- `pantech-tunnel login --credential -` with a credential created in the console, typed or piped in on standard input (for example `pantech-tunnel login --credential - < credential.txt`). Avoid putting the credential itself on the command line: shell history and the process list would keep it, and the client warns when you do.
 - `pantech-tunnel login --api-key` creates a credential with the API key in `PANTECH_API_KEY` (or one you type), then stores the credential, not the key.
 
 The credential is kept in `~/.config/pantech-tunnel/credential.json` (`%AppData%\pantech-tunnel\credential.json` on Windows), readable only by you (mode 0600 in a 0700 folder). The client refuses to use the file if other users can read it, and never prints the credential. It is a file rather than the operating system's keychain so that the same credential works for a background service, which runs without a desktop session where most keychains are locked; protect it like an SSH key, and revoke it in the console if a machine is lost.

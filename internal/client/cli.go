@@ -47,7 +47,7 @@ const usage = `pantech-tunnel shares a service on this machine at a public HTTPS
 
 Usage:
   pantech-tunnel login --code XXXXX-XXXXX     enrol with a one-time code from the Pantech console
-  pantech-tunnel login --credential ptc_...   use a credential created in the console
+  pantech-tunnel login --credential -         use a credential created in the console, read from stdin
   pantech-tunnel login --api-key              create a credential with PANTECH_API_KEY (or one read from stdin)
   pantech-tunnel http <port|host:port> [--name NAME] [--host-header rewrite|preserve]
   pantech-tunnel list                         your organization's tunnels
@@ -211,7 +211,15 @@ func (a *app) login(ctx context.Context, args []string) error {
 			return explain(err)
 		}
 		secret, me = resp.Credential, resp.Me
+	case *credential == "-":
+		fmt.Fprint(a.env.Stderr, "Tunnel credential: ")
+		line, _ := bufio.NewReader(a.env.Stdin).ReadString('\n')
+		secret = strings.TrimSpace(line)
 	case *credential != "":
+		// A secret on the command line is kept in shell history and shown
+		// to other local users in the process list.
+		fmt.Fprintln(a.env.Stderr, "Warning: a credential on the command line can end up in your shell history and the process list. "+
+			"Next time pipe it in: pantech-tunnel login --credential - < file")
 		secret = strings.TrimSpace(*credential)
 	default:
 		key := strings.TrimSpace(a.env.Getenv("PANTECH_API_KEY"))
