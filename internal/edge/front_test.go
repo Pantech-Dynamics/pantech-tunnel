@@ -14,7 +14,7 @@ import (
 func frontFixture(t *testing.T, cfg FrontConfig, interstitial bool) (*Front, *Counters, *httptest.Server) {
 	t.Helper()
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Add("Set-Cookie", "pantech_tunnel_ok=1; Path=/")
+		w.Header().Add("Set-Cookie", "__Host-pantech_tunnel_ok=1; Path=/; Secure")
 		w.Header().Add("Set-Cookie", "session=abc; Path=/")
 		fmt.Fprintf(w, "host=%s xff=%s url=%s", r.Host, r.Header.Get("X-Forwarded-For"), r.URL.String())
 	}))
@@ -137,4 +137,47 @@ func TestSafeReturnPath(t *testing.T) {
 		}
 	}
 	_ = io.Discard
+}
+
+// A sibling tunnel can set a plain cookie for the whole domain from a
+// script (document.cookie with Domain=pfargotunnel.com). Only the __Host-
+// cookie, which browsers never accept with a Domain, skips the warning.
+func TestFrontWarningCookieCannotBeTossedBySiblings(t *testing.T) {
+	t.Parallel()
+	f, _, _ := frontFixture(t, defaultFrontConfig(), true)
+	nav := http.Header{"Accept": {"text/html"}, "Sec-Fetch-Mode": {"navigate"}}
+	tossed := nav.Clone()
+	tossed.Set("Cookie", "pantech_tunnel_ok=1")
+	if rec := serve(f, http.MethodGet, "/", "myapp.pfargotunnel.com", tossed); !strings.Contains(rec.Body.String(), "You are about to visit") {
+		t.Fatal("a domain-wide cookie skipped the warning")
+	}
+	own := nav.Clone()
+	own.Set("Cookie", warningCookie+"=1")
+	if rec := serve(f, http.MethodGet, "/", "myapp.pfargotunnel.com", own); strings.Contains(rec.Body.String(), "You are about to visit") {
+		t.Fatal("the edge's own cookie did not skip the warning")
+	}
+	r := httptest.NewRequest(http.MethodPost, continuePath, strings.NewReader("to=%2Fx"))
+	r.Host = "myapp.pfargotunnel.com"
+	r.RemoteAddr = "198.51.100.7:40000"
+	r.Header.Set("Origin", "https://myapp.pfargotunnel.com")
+	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	f.ServeHTTP(rec, r)
+	set := rec.Header().Get("Set-Cookie")
+	if !strings.HasPrefix(set, "__Host-pantech_tunnel_ok=1;") || !strings.Contains(set, "Path=/") || !strings.Contains(set, "Secure") ||
+		!strings.Contains(set, "HttpOnly") || !strings.Contains(set, "SameSite=Lax") || strings.Contains(strings.ToLower(set), "domain=") {
+		t.Fatalf("warning cookie %q", set)
+	}
+}
+
+// The tunnel server receives the host name exactly as the registry matched it.
+func TestFrontSendsTheNormalizedHost(t *testing.T) {
+	t.Parallel()
+	f, _, _ := frontFixture(t, defaultFrontConfig(), false)
+	for _, host := range []string{"MyApp.PfargoTunnel.com", "myapp.pfargotunnel.com.", "myapp.pfargotunnel.com:443"} {
+		rec := serve(f, http.MethodGet, "/", host, nil)
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "host=myapp.pfargotunnel.com ") {
+			t.Errorf("host %q: %d %q", host, rec.Code, rec.Body.String())
+		}
+	}
 }

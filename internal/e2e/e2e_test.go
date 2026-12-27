@@ -374,7 +374,7 @@ func TestTunnelEndToEnd(t *testing.T) {
 		}
 		var cookie *http.Cookie
 		for _, c := range r.Cookies() {
-			if c.Name == "pantech_tunnel_ok" {
+			if c.Name == "__Host-pantech_tunnel_ok" {
 				cookie = c
 			}
 		}
@@ -382,7 +382,7 @@ func TestTunnelEndToEnd(t *testing.T) {
 			t.Fatalf("cookie %+v", cookie)
 		}
 		withCookie := nav.Clone()
-		withCookie.Set("Cookie", "pantech_tunnel_ok=1; app=keep")
+		withCookie.Set("Cookie", "__Host-pantech_tunnel_ok=1; app=keep")
 		_, body = get(t, front, tunnelURL+"/page", withCookie)
 		if !strings.Contains(body, "path=/page") || strings.Contains(body, "pantech_tunnel_ok") || !strings.Contains(body, "app=keep") {
 			t.Errorf("after continue: %q", body)

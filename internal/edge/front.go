@@ -22,7 +22,10 @@ const (
 	// continuePath is where the warning page's button posts.
 	continuePath = "/.well-known/pantech-tunnel/continue"
 	// warningCookie remembers, per host, that the visitor saw the warning.
-	warningCookie    = "pantech_tunnel_ok"
+	// The __Host- prefix makes browsers refuse it unless it is Secure, has
+	// Path=/ and no Domain, so one tunnel cannot set it (from a script or a
+	// header) for its sibling host names and skip their warnings.
+	warningCookie    = "__Host-pantech_tunnel_ok"
 	warningCookieAge = 7 * 24 * time.Hour
 	maxVisitorKeys   = 200000
 	maxTunnelKeys    = 100000
@@ -89,8 +92,9 @@ func NewFront(reg *Registry, counters *Counters, domain, vhostAddr string, cfg F
 	f.proxy = &httputil.ReverseProxy{
 		Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
-			// Route by the visitor's host name; the tunnel server matches it.
-			pr.Out.Host = pr.In.Host
+			// Route by the host name the registry matched (lowercase, no
+			// port or trailing dot), so the tunnel server sees exactly it.
+			pr.Out.Host = hostOnly(pr.In.Host)
 			// The visitor's address replaces anything the visitor sent.
 			pr.SetXForwarded()
 			pr.Out.Header.Del(protocol.SkipWarningHeader)
