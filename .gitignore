@@ -1,0 +1,6 @@
+/dist/
+/pantech-tunnel
+/pantech-tunnel-edge
+*.exe
+coverage.out
+/build/
