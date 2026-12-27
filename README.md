@@ -81,7 +81,7 @@ $ pantech-tunnel http 192.168.1.5:8080 --name nas
 $ pantech-tunnel service install 3000 --name myapp
 ```
 
-This installs a systemd user unit on Linux (`--system --user <account>` for a system unit), a launchd agent on macOS, and a Windows service (run from an Administrator prompt). `service status --name myapp` and `service uninstall --name myapp` manage it. The service uses the credential file you logged in with.
+This installs a systemd user unit on Linux (`--system --user <account>` for a system unit), a launchd agent on macOS, and a Windows service (run from an Administrator prompt). `service status --name myapp` and `service uninstall --name myapp` manage it. The service uses the credential file you logged in with; a system unit (`sudo … --system --user <account>`) uses that account's, so log in as that account first.
 
 ## The browser warning
 

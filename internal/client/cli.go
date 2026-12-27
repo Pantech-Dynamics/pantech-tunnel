@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/user"
 	"path/filepath"
 	"strings"
 	"text/tabwriter"
@@ -68,6 +69,8 @@ type app struct {
 	credFile string
 	edgeCA   string
 	debug    bool
+	// credExplicit is set when --credential-file was given.
+	credExplicit bool
 }
 
 // Main runs the program and returns its exit code.
@@ -89,6 +92,7 @@ func Main(ctx context.Context, args []string, env Env) int {
 		fmt.Fprint(env.Stderr, usage)
 		return 2
 	}
+	a.credExplicit = a.credFile != ""
 	if a.credFile == "" {
 		p, err := DefaultCredentialPath()
 		if err != nil {
@@ -463,6 +467,17 @@ func (a *app) service(ctx context.Context, args []string) error {
 		if *system != (*user != "") {
 			return usageError{"--system needs --user USER (the account the tunnel runs as), and --user needs --system"}
 		}
+		if *system && !a.credExplicit && *credFile == "" {
+			// Under sudo the default path is root's: a system service runs as
+			// --user, so it uses that account's credential.
+			p, err := credentialPathFor(*user)
+			if err != nil {
+				return err
+			}
+			a.credFile = p
+		} else if *credFile != "" {
+			a.credFile = *credFile
+		}
 		if _, err := Load(a.credFile); err != nil {
 			return err
 		}
@@ -512,6 +527,19 @@ func explain(err error) error {
 		return errors.New("this credential is not valid (revoked, or never enrolled). Log in again: pantech-tunnel login")
 	}
 	return p
+}
+
+// credentialPathFor is the default credential path of another account, by
+// its home folder.
+func credentialPathFor(account string) (string, error) {
+	u, err := user.Lookup(account)
+	if err != nil {
+		return "", fmt.Errorf("finding the account %s: %w", account, err)
+	}
+	if u.HomeDir == "" {
+		return "", fmt.Errorf("the account %s has no home folder; pass --credential-file", account)
+	}
+	return filepath.Join(u.HomeDir, ".config", "pantech-tunnel", "credential.json"), nil
 }
 
 func trimTo(s string, n int) string {

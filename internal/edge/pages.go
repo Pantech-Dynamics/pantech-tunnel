@@ -27,7 +27,7 @@ var pageTemplate = template.Must(template.New("page").Parse(`<!doctype html>
 <meta name="robots" content="noindex"><title>{{.Title}}</title><style>{{.Style}}</style></head>
 <body><main><h1>{{.Title}}</h1>{{range .Paragraphs}}<p>{{.}}</p>{{end}}
 {{if .Continue}}<form method="post" action="{{.Action}}"><input type="hidden" name="to" value="{{.To}}"><button type="submit">Visit site</button></form>
-<p><small>Is this site pretending to be someone it is not? <a href="https://pantechdynamics.com/abuse" rel="noreferrer">Report abuse</a>.</small></p>{{end}}
+<p><small>Is this site pretending to be someone it is not? <a href="mailto:abuse@pantechdynamics.com?subject=Pantech%20Tunnel%20abuse%20report">Report abuse</a>.</small></p>{{end}}
 <p><small>Served by Pantech Tunnel</small></p></main></body></html>`))
 
 type page struct {
