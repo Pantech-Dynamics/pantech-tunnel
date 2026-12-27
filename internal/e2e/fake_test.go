@@ -161,7 +161,7 @@ func (f *fakeAPI) client(w http.ResponseWriter, r *http.Request, body []byte) {
 }
 
 func (f *fakeAPI) edge(w http.ResponseWriter, r *http.Request, body []byte) {
-	if _, err := edgeauth.Verify(r.Header.Get("Authorization"), func(id string) string { return f.tokens[id] }, time.Now(), r.Method, r.URL.Path, body); err != nil {
+	if _, err := edgeauth.Verify(r.Header.Get("Authorization"), func(id string) string { return f.tokens[id] }, time.Now(), r.Method, r.URL.Path, r.URL.RawQuery, body); err != nil {
 		f.unauthenticated.Add(1)
 		problem(w, 401, "TUNNEL_EDGE_UNAUTHENTICATED", "Not authenticated.")
 		return
