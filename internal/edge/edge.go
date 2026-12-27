@@ -216,7 +216,9 @@ func (e *Edge) Run(ctx context.Context) error {
 		Handler: e.front, TLSConfig: tlsCfg, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 120 * time.Second,
 		MaxHeaderBytes: 64 << 10, ErrorLog: slog.NewLogLogger(e.log.Handler(), slog.LevelDebug),
 	}
-	go func() { _ = httpsSrv.Serve(tls.NewListener(limitListener(httpsLn, maxVisitorConns), tlsCfg)) }()
+	go func() {
+		_ = httpsSrv.Serve(tls.NewListener(limitListener(limitPerIP(httpsLn, maxVisitorConnsPerIP), maxVisitorConns), tlsCfg))
+	}()
 
 	httpLn, err := net.Listen("tcp", s.HTTPAddr)
 	if err != nil {
@@ -228,14 +230,14 @@ func (e *Edge) Run(ctx context.Context) error {
 		WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10,
 		ErrorLog: slog.NewLogLogger(e.log.Handler(), slog.LevelDebug),
 	}
-	go func() { _ = httpSrv.Serve(limitListener(httpLn, maxVisitorConns)) }()
+	go func() { _ = httpSrv.Serve(limitListener(limitPerIP(httpLn, maxVisitorConnsPerIP), maxVisitorConns)) }()
 
 	tunnelLn, err := net.Listen("tcp", s.TunnelAddr)
 	if err != nil {
 		return fmt.Errorf("tunnel_addr: %w", err)
 	}
 	e.TunnelAddr = tunnelLn.Addr().String()
-	hops := NewHopListener(tunnelLn, e.certs, s.InternalTunnelAddr, e.reg, e.log)
+	hops := NewHopListener(limitPerIP(tunnelLn, maxClientConnsPerIP), e.certs, s.InternalTunnelAddr, e.reg, e.log)
 	go func() {
 		if err := hops.Serve(); err != nil {
 			e.log.Error("tunnel listener stopped", "error", err)

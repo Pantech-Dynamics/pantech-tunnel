@@ -16,4 +16,4 @@ Security fixes go into the latest release. Update the client with the newest rel
 - The client verifies each edge's certificate with the system's trusted roots before sending its credential.
 - The credential file is readable only by its owner, and the client refuses a file other users can read.
 - The edge authenticates to the Pantech API by signing each request with its token (HMAC-SHA256 over the time, method, path and body); the token itself never crosses the network and a request more than five minutes old is refused.
-- The edge serves only host names the Pantech API authorized, forwards only to its own loopback tunnel server, replaces visitors' forwarding headers, and limits requests per tunnel and per visitor.
+- The edge serves only host names the Pantech API authorized, forwards only to its own loopback tunnel server, replaces visitors' forwarding headers, limits requests per tunnel and per visitor, and caps the connections one address can hold open on each public port.
