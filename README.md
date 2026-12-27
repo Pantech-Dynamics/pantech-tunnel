@@ -20,25 +20,29 @@ This repository holds two programs:
 
 ## Install
 
-Each release has an archive per platform and a `SHA256SUMS` file:
+Each release has an archive per platform and a `SHA256SUMS` file. The latest release's files are always at
+`https://github.com/pantech-dynamics/pantech-tunnel/releases/latest/download/<file>`, and every release's at
+`…/releases/download/v<version>/<file>`:
 
 | File | For |
 | --- | --- |
-| `pantech-tunnel_<version>_linux_amd64.tar.gz` | Linux, x86-64 |
-| `pantech-tunnel_<version>_linux_arm64.tar.gz` | Linux, ARM |
-| `pantech-tunnel_<version>_darwin_amd64.tar.gz` | macOS, Intel |
-| `pantech-tunnel_<version>_darwin_arm64.tar.gz` | macOS, Apple silicon |
-| `pantech-tunnel_<version>_windows_amd64.zip` | Windows, x86-64 |
-| `pantech-tunnel_<version>_windows_arm64.zip` | Windows, ARM |
+| `pantech-tunnel_linux_amd64.tar.gz` | Linux, x86-64 |
+| `pantech-tunnel_linux_arm64.tar.gz` | Linux, ARM |
+| `pantech-tunnel_darwin_amd64.tar.gz` | macOS, Intel |
+| `pantech-tunnel_darwin_arm64.tar.gz` | macOS, Apple silicon |
+| `pantech-tunnel_windows_amd64.zip` | Windows, x86-64 |
+| `pantech-tunnel_windows_arm64.zip` | Windows, ARM |
 | `SHA256SUMS` | The checksum of each file |
 
 Check the archive before you unpack it, and never run a file whose checksum does not match:
 
 ```console
-$ grep ' pantech-tunnel_1.0.0_linux_amd64.tar.gz$' SHA256SUMS | sha256sum --check
-pantech-tunnel_1.0.0_linux_amd64.tar.gz: OK
-$ tar -xzf pantech-tunnel_1.0.0_linux_amd64.tar.gz
-$ sudo install pantech-tunnel_1.0.0_linux_amd64/pantech-tunnel /usr/local/bin/
+$ url=https://github.com/pantech-dynamics/pantech-tunnel/releases/latest/download
+$ curl -fsSLO "$url/pantech-tunnel_linux_amd64.tar.gz" -O "$url/SHA256SUMS"
+$ grep ' pantech-tunnel_linux_amd64.tar.gz$' SHA256SUMS | sha256sum --check
+pantech-tunnel_linux_amd64.tar.gz: OK
+$ tar -xzf pantech-tunnel_linux_amd64.tar.gz
+$ sudo install pantech-tunnel_*_linux_amd64/pantech-tunnel /usr/local/bin/
 ```
 
 On macOS use `shasum -a 256 --check`; on Windows compare `Get-FileHash` with the line in `SHA256SUMS`.

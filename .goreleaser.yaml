@@ -31,8 +31,11 @@ builds:
 archives:
   - id: pantech-tunnel
     ids: [pantech-tunnel]
-    name_template: "pantech-tunnel_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    wrap_in_directory: true
+    # Asset names carry no version, so the latest release's are always at
+    # releases/latest/download/<name>; each archive unpacks to a folder named
+    # with its version.
+    name_template: "pantech-tunnel_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: "pantech-tunnel_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats: [tar.gz]
     format_overrides:
       - goos: windows
@@ -40,8 +43,8 @@ archives:
     files: [LICENSE, README.md, THIRD_PARTY_NOTICES]
   - id: pantech-tunnel-edge
     ids: [pantech-tunnel-edge]
-    name_template: "pantech-tunnel-edge_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    wrap_in_directory: true
+    name_template: "pantech-tunnel-edge_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: "pantech-tunnel-edge_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats: [tar.gz]
     files: [LICENSE, THIRD_PARTY_NOTICES]
 
