@@ -47,6 +47,12 @@ $ sudo install pantech-tunnel_*_linux_amd64/pantech-tunnel /usr/local/bin/
 
 On macOS use `shasum -a 256 --check`; on Windows compare `Get-FileHash` with the line in `SHA256SUMS`.
 
+A checksum only proves the download matches `SHA256SUMS`. To check that both were built by this repository's release workflow from a tagged commit, verify the signed build provenance with the GitHub CLI:
+
+```console
+$ gh attestation verify pantech-tunnel_linux_amd64.tar.gz --repo pantech-dynamics/pantech-tunnel
+```
+
 Or build it yourself with Go 1.27: `make build`.
 
 ## Log in
