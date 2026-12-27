@@ -441,6 +441,27 @@ func TestTunnelEndToEnd(t *testing.T) {
 		})
 	})
 
+	t.Run("the client refuses an edge whose certificate it cannot verify", func(t *testing.T) {
+		api.tunnelFor("certcheck")
+		var cOut syncBuffer
+		cEnv := env
+		cEnv.Stdout, cEnv.Stderr = &cOut, io.Discard
+		ctx, cancel := context.WithCancel(context.Background())
+		done := make(chan struct{})
+		go func() {
+			client.Main(ctx, []string{"--api", apiSrv.URL, "--credential-file", credFile, "http", localPort, "--name", "certcheck"}, cEnv)
+			close(done)
+		}()
+		eventually(t, 10*time.Second, "the certificate refusal", func() bool {
+			return strings.Contains(cOut.String(), "the edge's certificate could not be verified")
+		})
+		cancel()
+		<-done
+		if strings.Contains(cOut.String(), "online") {
+			t.Fatal("connected to an edge it could not verify")
+		}
+	})
+
 	t.Run("takedown stops serving within a report", func(t *testing.T) {
 		api.setTakenDown("myapp", true)
 		start := time.Now()
