@@ -1,0 +1,58 @@
+# Release with: git tag v1.0.0 && git push origin v1.0.0 (the release workflow runs this).
+version: 2
+project_name: pantech-tunnel
+
+before:
+  hooks:
+    - go mod verify
+    - go test ./...
+    - sh -c 'mkdir -p build && printf "%s\n" "{{ .Version }}" > build/VERSION'
+
+builds:
+  - id: pantech-tunnel
+    main: ./cmd/pantech-tunnel
+    binary: pantech-tunnel
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X github.com/pantech-dynamics/pantech-tunnel/internal/version.Version={{ .Version }}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+  - id: pantech-tunnel-edge
+    main: ./cmd/pantech-tunnel-edge
+    binary: pantech-tunnel-edge
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X github.com/pantech-dynamics/pantech-tunnel/internal/version.Version={{ .Version }}
+    goos: [linux]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: pantech-tunnel
+    ids: [pantech-tunnel]
+    name_template: "pantech-tunnel_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: true
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, README.md, THIRD_PARTY_NOTICES]
+  - id: pantech-tunnel-edge
+    ids: [pantech-tunnel-edge]
+    name_template: "pantech-tunnel-edge_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    wrap_in_directory: true
+    formats: [tar.gz]
+    files: [LICENSE, THIRD_PARTY_NOTICES]
+
+checksum:
+  name_template: SHA256SUMS
+  algorithm: sha256
+
+release:
+  draft: true
+  extra_files:
+    - glob: ./build/VERSION
+
+changelog:
+  disable: true
