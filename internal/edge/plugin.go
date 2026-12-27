@@ -115,6 +115,17 @@ func (p *PluginHandler) login(ctx context.Context, raw json.RawMessage) plugin.R
 		p.log.Info("client login refused", "run_id", c.RunID, "client_address", host, "reason", refusalReason(err))
 		return reject(refusalReason(err))
 	}
+	// A client resuming a session sends its run id back. Only the same
+	// credential may resume it: a run id from another credential would
+	// otherwise replace that session and cut its tunnels.
+	if owner, ok := p.reg.RunCredential(c.RunID); ok && owner != login.CredentialID {
+		id, err := newRunID()
+		if err != nil {
+			return reject("Pantech Tunnel could not start this session. The client will retry.")
+		}
+		p.log.Warn("client sent another credential's run id; starting a new session", "credential_id", login.CredentialID, "client_address", host)
+		c.RunID = id
+	}
 	p.reg.Login(LoginInfo{
 		RunID: c.RunID, CredentialID: login.CredentialID, Credential: cred, ClientAddress: host,
 		ClientVersion: trim(c.Version, 64), OS: trim(c.Os, 32), Arch: trim(c.Arch, 32), Hostname: trim(c.Hostname, 255), Hop: c.ClientAddress,

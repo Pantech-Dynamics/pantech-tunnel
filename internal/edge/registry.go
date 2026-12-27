@@ -155,6 +155,17 @@ func (r *Registry) Login(info LoginInfo) {
 	}
 }
 
+// RunCredential returns the credential id of a session logged in here.
+func (r *Registry) RunCredential(runID string) (string, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	ru, ok := r.runs[runID]
+	if !ok {
+		return "", false
+	}
+	return ru.credentialID, true
+}
+
 // HasRun reports whether a session is logged in here.
 func (r *Registry) HasRun(runID string) bool {
 	r.mu.RLock()

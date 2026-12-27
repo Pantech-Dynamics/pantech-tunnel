@@ -133,3 +133,51 @@ func TestRefusalReasonHidesInternals(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+// A client that sends another credential's run id gets a session of its
+// own; the other session and its tunnels are untouched. The same
+// credential resumes its own run id.
+func TestPluginLoginCannotTakeOverAnotherCredentialsRun(t *testing.T) {
+	t.Parallel()
+	reg := NewRegistry("pfargotunnel.com", nil)
+	reg.AddHop("127.0.0.1:6000", "203.0.113.9:5555", nil)
+	reg.AddHop("127.0.0.1:6001", "198.51.100.66:5555", nil)
+	cp := &fakeCP{
+		login: func(r apiwire.LoginRequest) (apiwire.LoginResponse, error) {
+			return apiwire.LoginResponse{CredentialID: "tuc_" + strings.TrimPrefix(r.Credential, "ptc_"), OrganizationID: "org_1"}, nil
+		},
+		authorize: func(apiwire.AuthorizeProxyRequest) (apiwire.AuthorizeProxyResponse, error) {
+			return apiwire.AuthorizeProxyResponse{TunnelID: "tun_v", OrganizationID: "org_1", Hostnames: []string{"victim.pfargotunnel.com"}}, nil
+		},
+	}
+	h, _ := NewPluginHandler(reg, cp, quietLog())
+	login := func(cred, addr, runID string) map[string]any {
+		_, resp, content := callPlugin(t, h, h.Path(), plugin.OpLogin, map[string]any{
+			"version": "0.72.1", "run_id": runID, "metas": map[string]string{protocol.MetaCredential: cred}, "client_address": addr,
+		})
+		if resp.Reject {
+			t.Fatalf("login refused: %s", resp.RejectReason)
+		}
+		return content
+	}
+	victimRun, _ := login("ptc_victim", "127.0.0.1:6000", "")["run_id"].(string)
+	_, r, _ := callPlugin(t, h, h.Path(), plugin.OpNewProxy, map[string]any{
+		"user": map[string]any{"run_id": victimRun, "metas": map[string]string{protocol.MetaCredential: "ptc_victim"}}, "proxy_name": "victim", "proxy_type": "http",
+	})
+	if r.Reject {
+		t.Fatalf("victim proxy refused: %s", r.RejectReason)
+	}
+	attackerRun, _ := login("ptc_attacker", "127.0.0.1:6001", victimRun)["run_id"].(string)
+	if attackerRun == "" || attackerRun == victimRun {
+		t.Fatalf("attacker resumed the victim's run id %q", attackerRun)
+	}
+	if owner, ok := reg.RunCredential(victimRun); !ok || owner != "tuc_victim" {
+		t.Fatalf("victim's session replaced: %q %v", owner, ok)
+	}
+	if _, ok := reg.Lookup("victim.pfargotunnel.com"); !ok {
+		t.Fatal("victim's tunnel lost its route")
+	}
+	if again, _ := login("ptc_victim", "127.0.0.1:6000", victimRun)["run_id"].(string); again != victimRun {
+		t.Fatalf("the same credential could not resume its run: %q", again)
+	}
+}
